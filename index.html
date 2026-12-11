@@ -6,7 +6,7 @@
 <title>Accelerate</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap">
 <style>
-  /* Layout: split-screen 3D canvas, scoreboard above; arcade dark, single theme */
+  /* Layout: the split-screen 3D canvas fills the whole window; name, timer and lap counter sit on top of it */
   :root{
     --bg:#101418; --panel:#1a2129; --fg:#f2f4f6; --muted:#8e9aa8;
     --p1:#ff5a3c; --p2:#3cc8ff;
@@ -15,19 +15,14 @@
     color-scheme:dark;
   }
   html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);
-    padding-block:16px;
-    padding-left:max(16px,env(safe-area-inset-left,0px));
-    padding-right:max(16px,env(safe-area-inset-right,0px));
-    display:flex;flex-direction:column;align-items:center;gap:14px}
-  h1{font-family:var(--display);font-size:clamp(22px,5vw,34px);margin:0;letter-spacing:.02em;text-wrap:balance}
-  .board{display:flex;gap:12px;width:min(100%,900px)}
-  .car{flex:1;min-width:0;background:var(--panel);border-radius:10px;padding:10px 14px;border-left:6px solid}
+  body{margin:0;background:#000;color:var(--fg);font-family:var(--body);overflow:hidden}
+  h1{font-family:var(--display);font-size:clamp(30px,8vw,84px);margin:0;letter-spacing:.02em;text-wrap:balance}
+  /* Each player's name and timer: a small tag in the top-left corner of their half */
+  .car{position:absolute;top:10px;left:10px;background:rgba(16,20,24,.55);border-radius:8px;padding:4px 10px;border-left:5px solid;text-shadow:0 2px 6px rgba(0,0,0,.6)}
   .car.p1{border-color:var(--p1)} .car.p2{border-color:var(--p2)}
-  .car .name{font-family:var(--display);font-size:14px;letter-spacing:.04em}
-  .car .keys{color:var(--muted);font-size:12px}
-  .car .time{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-  .wrap{position:relative;width:min(100%,900px);max-width:100%;aspect-ratio:900/480;background:#000;border-radius:12px;overflow:hidden}
+  .car .name{font-family:var(--display);font-size:clamp(10px,1.2vw,14px);letter-spacing:.04em}
+  .car .time{font-size:clamp(14px,2vw,24px);font-weight:800;font-variant-numeric:tabular-nums}
+  .wrap{position:fixed;inset:0;background:#000;overflow:hidden}
   canvas{display:block;width:100%;height:100%}
   .divider{position:absolute;left:50%;top:0;bottom:0;width:4px;background:var(--bg);transform:translateX(-50%)}
   .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(16,20,24,.72);text-align:center;padding:0 16px}
@@ -44,31 +39,30 @@
   .pane .big.second{color:#cfd8e3}
   /* Once the race-over panel is up, tuck the place text under the lap pill so it doesn't cover the panel */
   .wrap.finished .pane .big{position:absolute;top:48px;font-size:clamp(18px,3.4vw,34px)}
+  .wrap.finished .overlay h1{display:none}
   .overlay h2{font-family:var(--display);font-size:clamp(24px,6vw,44px);margin:0}
   .overlay p{margin:0;color:var(--muted);max-width:40ch}
   button{font-family:var(--display);font-size:16px;letter-spacing:.04em;background:var(--fg);color:var(--bg);border:0;border-radius:8px;padding:12px 22px;cursor:pointer}
   button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
-  .hint{color:var(--muted);font-size:13px;text-align:center;max-width:60ch}
+  .overlay .hint{font-size:13px;max-width:60ch}
+  .overlay .buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  button.quiet{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
 </style>
 </head>
 <body>
-<h1>Accelerate</h1>
-<div class="board">
-  <div class="car p1"><div class="name">RED</div><div class="keys">W A S D · left screen</div><div class="time" id="time1">0.00s</div></div>
-  <div class="car p2"><div class="name">BLUE</div><div class="keys">↑ ← ↓ → · right screen</div><div class="time" id="time2">0.00s</div></div>
-</div>
 <div class="wrap">
   <canvas id="c"></canvas>
   <div class="divider" id="divider"></div>
+  <div class="pane left" id="pane1"><div class="car p1"><div class="name">RED</div><div class="time" id="time1">0.00s</div></div><div class="hud" id="lap1">LAP 1 / 3</div><div class="warn" id="warn1"></div><div class="big" id="big1"></div></div>
+  <div class="pane right" id="pane2"><div class="car p2"><div class="name">BLUE</div><div class="time" id="time2">0.00s</div></div><div class="hud" id="lap2">LAP 1 / 3</div><div class="warn" id="warn2"></div><div class="big" id="big2"></div></div>
   <div class="overlay" id="overlay">
+    <h1>Accelerate</h1>
     <h2 id="otitle">Split screen, one keyboard</h2>
     <p id="omsg">First to finish 3 laps wins. Stay on the road: grass is slow.</p>
-    <button id="start">Start race</button>
+    <div class="buttons"><button id="start">Start race</button><button id="full" class="quiet">Full screen</button></div>
+    <p class="hint">Left screen drives with W A S D. Right screen drives with the arrow keys. Press F for full screen and M for the map.</p>
   </div>
-  <div class="pane left" id="pane1"><div class="hud" id="lap1">LAP 1 / 3</div><div class="warn" id="warn1"></div><div class="big" id="big1"></div></div>
-  <div class="pane right" id="pane2"><div class="hud" id="lap2">LAP 1 / 3</div><div class="warn" id="warn2"></div><div class="big" id="big2"></div></div>
 </div>
-<p class="hint">Click the track first so it hears your keys. Each player gets their own camera. Press M for the overhead map.</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -225,6 +219,13 @@
     CAM_LIFT:0.8,   // when the fence squeezes the camera in close to the car, it rises to look down over it (0 = stays low)
   };
 
+  // ===================== SCREEN =====================
+  // The game fills the whole window. Press F (or the Full screen button) to take over the whole screen.
+  const SCREEN={
+    SHARP:1.5,            // how crisp the picture is on a very sharp screen (1 = normal, 2 = extra crisp but slower)
+    MAX_PIXELS:2000000,   // the most dots the game will draw. Make this smaller if the game gets choppy in full screen
+  };
+
   // ===================== LOOP-DE-LOOP =====================
   const LOOP={
     NEED:90,        // how fast you must be going when you drive onto the loop to make it all the way round. Top speed is 70, so you need the speed pad (it gets you to about 110)
@@ -296,7 +297,7 @@
   // ===================== RENDERER + SCENE =====================
   const cv=document.getElementById('c');
   const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,SCREEN.SHARP));
   renderer.shadowMap.enabled=true;
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(THEME.SKY);
@@ -1103,9 +1104,19 @@
   addEventListener('keydown',e=>{
     keys[e.code]=true;
     if(e.code.startsWith('Arrow')) e.preventDefault();
+    if(e.code==='KeyF'&&!e.repeat) toggleFull();
     if(e.code==='KeyM'&&!e.repeat){ overhead=!overhead; for(const id of ['divider','pane1','pane2']) document.getElementById(id).hidden=overhead; }
   });
   addEventListener('keyup',e=>{keys[e.code]=false;});
+  // Full screen (press F, or the button): the game takes over the whole screen. Esc or F again goes back.
+  function toggleFull(){
+    const d=document, el=d.documentElement;
+    if(d.fullscreenElement||d.webkitFullscreenElement) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else { const go=el.requestFullscreen||el.webkitRequestFullscreen; if(go){ const r=go.call(el); if(r&&r.catch) r.catch(()=>{}); } }
+  }
+  function showFull(){ document.getElementById('full').textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'Exit full screen':'Full screen'; }
+  document.getElementById('full').addEventListener('click',e=>{ toggleFull(); e.currentTarget.blur(); });
+  addEventListener('fullscreenchange',showFull); addEventListener('webkitfullscreenchange',showFull);
 
   // Put both cars just behind the start line, side by side, facing down the track
   function reset(){
@@ -1400,8 +1411,10 @@
   mapCam.position.set(0,600,0); mapCam.up.set(0,0,-1); mapCam.lookAt(0,0,0);
 
   function resize(){
-    const w=cv.clientWidth, h=cv.clientHeight, pr=renderer.getPixelRatio();
-    if(cv.width!==Math.floor(w*pr)||cv.height!==Math.floor(h*pr)) renderer.setSize(w,h,false);
+    const w=cv.clientWidth, h=cv.clientHeight;
+    // A bigger window means more dots to draw. Past SCREEN.MAX_PIXELS the picture gets a little softer so the game stays smooth.
+    const pr=Math.min(devicePixelRatio,SCREEN.SHARP,Math.sqrt(SCREEN.MAX_PIXELS/Math.max(1,w*h)));
+    if(cv.width!==Math.floor(w*pr)||cv.height!==Math.floor(h*pr)){ renderer.setPixelRatio(pr); renderer.setSize(w,h,false); }
     for(const c of cars){ c.cam.aspect=(w/2)/h; c.cam.updateProjectionMatrix(); }
     const aspect=w/h, halfH=Math.max(PAGE_H/2+20,(PAGE_W/2+20)/aspect), halfW=halfH*aspect;
     mapCam.left=-halfW; mapCam.right=halfW; mapCam.top=halfH; mapCam.bottom=-halfH; mapCam.updateProjectionMatrix();
@@ -1488,7 +1501,7 @@
 
   // Handy for poking at the game from the browser console
   // e.g. ACCEL.DRIVE.GRIP=0.7 in the console changes the feel instantly, no reload
-  window.ACCEL={TRACK,DRIVE,THEME,ZONE_TYPES,JUMP,HALFPIPE,LOOP,loops:loopList,loopSpot,fences,DEER,CITY,CARS,PLAYERS,roadSide,buildings,deer:herds,zoneAt,rampAt,wallAt,groundAt,groundY,samples,cars,keys,nearest,locate,lapLength,get state(){return state;}};
+  window.ACCEL={TRACK,DRIVE,THEME,SCREEN,ZONE_TYPES,JUMP,HALFPIPE,LOOP,loops:loopList,loopSpot,fences,DEER,CITY,CARS,PLAYERS,roadSide,buildings,deer:herds,zoneAt,rampAt,wallAt,groundAt,groundY,samples,cars,keys,nearest,locate,lapLength,get state(){return state;}};
 })();
 </script>
 </body>
