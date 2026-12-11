@@ -5,6 +5,7 @@ Then upload accelerate-offline.html to Google Drive, download it on the Chromebo
 
 index.html loads two things from the internet: the three.js library and the Bungee/Nunito fonts.
 This script downloads both and pastes them straight into a copy of the page.
+It also pastes in the sound files from the sounds folder, so the one file has everything.
 """
 import base64, pathlib, re, sys, urllib.request
 
@@ -51,10 +52,22 @@ if not re.search(tag_re, src):
     sys.exit("three.js <script> tag not found in index.html")
 src = re.sub(tag_re, lambda m: "<script>\n" + three + "\n</script>", src, count=1)
 
-# 3. Make sure nothing else still points at the internet (the GitHub Pages link in the text is fine)
+# 3. Sounds: paste each file from the sounds folder straight into the page (as base64), in place of its file name
+sounds = sorted(set(re.findall(r"'(sounds/[^']+)'", src)))
+for name in sounds:
+    path = repo / name
+    if not path.exists():
+        sys.exit(f"sound file not found: {name}")
+    kind = {".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".m4a": "audio/mp4"}.get(path.suffix.lower())
+    if not kind:
+        sys.exit(f"don't know what kind of sound file this is: {name}")
+    b64 = base64.b64encode(path.read_bytes()).decode()
+    src = src.replace(f"'{name}'", f"'data:{kind};base64,{b64}'")
+
+# 4. Make sure nothing else still points at the internet (the GitHub Pages link in the text is fine)
 leftovers = [u for u in re.findall(r"https://[^\s\"')]+", src) if "shiffnergames.github.io" not in u]
 if leftovers:
     sys.exit("still loading from the internet: " + ", ".join(leftovers))
 
 out_path.write_text(src)
-print(f"wrote {out_path.name} ({out_path.stat().st_size // 1024} KB), {len(faces)} fonts inlined")
+print(f"wrote {out_path.name} ({out_path.stat().st_size // 1024} KB), {len(faces)} fonts and {len(sounds)} sounds inlined")

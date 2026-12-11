@@ -25,7 +25,7 @@
   .wrap{position:fixed;inset:0;background:#000;overflow:hidden}
   canvas{display:block;width:100%;height:100%}
   .divider{position:absolute;left:50%;top:0;bottom:0;width:4px;background:var(--bg);transform:translateX(-50%)}
-  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(16,20,24,.72);text-align:center;padding:0 16px}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(11,15,42,.6);text-align:center;padding:0 16px}
   .overlay[hidden],.divider[hidden],.pane[hidden]{display:none}
   /* Per-player layers drawn over each half of the canvas: lap counter at the top, big messages in the middle */
   .pane{position:absolute;top:0;bottom:0;width:50%;pointer-events:none;display:flex;align-items:center;justify-content:center}
@@ -39,12 +39,25 @@
   .pane .big.second{color:#cfd8e3}
   /* Once the race-over panel is up, tuck the place text under the lap pill so it doesn't cover the panel */
   .wrap.finished .pane .big{position:absolute;top:48px;font-size:clamp(18px,3.4vw,34px)}
-  .wrap.finished .overlay h1{display:none}
-  .overlay h2{font-family:var(--display);font-size:clamp(24px,6vw,44px);margin:0}
-  .overlay p{margin:0;color:var(--muted);max-width:40ch}
+  .car .best{font-size:clamp(9px,1vw,12px);font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+  .car .best.new{color:#ffd84d}
+  /* Title screen: the game's name in neon over a slow flight round the track */
+  .overlay h1{color:#fff;text-shadow:0 0 10px #19e6ff,0 0 34px #19e6ff,.06em .06em 0 #ff2bd6;text-transform:uppercase;letter-spacing:.06em;line-height:1}
+  .wrap.finished .overlay h1,.wrap.finished .overlay .players{display:none}
+  .overlay h2{font-family:var(--display);font-size:clamp(16px,3vw,34px);margin:0}
+  .overlay p{margin:0;color:#c5cce6;max-width:44ch;font-size:clamp(13px,1.5vw,19px)}
+  .overlay .players{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .overlay .who{background:rgba(11,15,42,.8);border-radius:10px;border-bottom:5px solid;padding:8px 18px;min-width:9em}
+  .overlay .who.p1{border-color:var(--p1)} .overlay .who.p2{border-color:var(--p2)}
+  .overlay .who b{display:block;font-family:var(--display);font-size:clamp(13px,1.6vw,20px);letter-spacing:.04em}
+  .overlay .who.p1 b{color:var(--p1)} .overlay .who.p2 b{color:var(--p2)}
+  .overlay .who span{display:block;font-weight:800;font-size:clamp(15px,2vw,26px)}
+  .overlay .who small{color:var(--muted);font-size:clamp(11px,1.1vw,14px)}
+  .overlay .record{color:#ffd84d;font-weight:800}
+  .overlay .record:empty{display:none}
   button{font-family:var(--display);font-size:16px;letter-spacing:.04em;background:var(--fg);color:var(--bg);border:0;border-radius:8px;padding:12px 22px;cursor:pointer}
   button:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
-  .overlay .hint{font-size:13px;max-width:60ch}
+  .overlay .hint{font-size:clamp(12px,1.1vw,15px);max-width:60ch;color:var(--muted)}
   .overlay .buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
   button.quiet{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
 </style>
@@ -53,14 +66,19 @@
 <div class="wrap">
   <canvas id="c"></canvas>
   <div class="divider" id="divider"></div>
-  <div class="pane left" id="pane1"><div class="car p1"><div class="name">RED</div><div class="time" id="time1">0.00s</div></div><div class="hud" id="lap1">LAP 1 / 3</div><div class="warn" id="warn1"></div><div class="big" id="big1"></div></div>
-  <div class="pane right" id="pane2"><div class="car p2"><div class="name">BLUE</div><div class="time" id="time2">0.00s</div></div><div class="hud" id="lap2">LAP 1 / 3</div><div class="warn" id="warn2"></div><div class="big" id="big2"></div></div>
+  <div class="pane left" id="pane1"><div class="car p1"><div class="name">RED</div><div class="time" id="time1">0.00s</div><div class="best" id="best1"></div></div><div class="hud" id="lap1">LAP 1 / 3</div><div class="warn" id="warn1"></div><div class="big" id="big1"></div></div>
+  <div class="pane right" id="pane2"><div class="car p2"><div class="name">BLUE</div><div class="time" id="time2">0.00s</div><div class="best" id="best2"></div></div><div class="hud" id="lap2">LAP 1 / 3</div><div class="warn" id="warn2"></div><div class="big" id="big2"></div></div>
   <div class="overlay" id="overlay">
     <h1>Accelerate</h1>
     <h2 id="otitle">Split screen, one keyboard</h2>
     <p id="omsg">First to finish 3 laps wins. Stay on the road: grass is slow.</p>
-    <div class="buttons"><button id="start">Start race</button><button id="full" class="quiet">Full screen</button></div>
-    <p class="hint">Left screen drives with W A S D. Right screen drives with the arrow keys. Press F for full screen and M for the map.</p>
+    <div class="players">
+      <div class="who p1"><b>RED</b><span>W A S D</span><small>left screen</small></div>
+      <div class="who p2"><b>BLUE</b><span>&uarr; &larr; &darr; &rarr;</span><small>right screen</small></div>
+    </div>
+    <div class="buttons"><button id="start">Start race</button><button id="full" class="quiet">Full screen</button><button id="sound" class="quiet">Sound: on</button></div>
+    <p class="record" id="record"></p>
+    <p class="hint">Press Enter to start. F = full screen, M = map, N = sound on or off.</p>
   </div>
 </div>
 
@@ -134,6 +152,18 @@
     // first (1 = right as you drive, -1 = left). A bigger `warn` means they're further across by the time you get there.
     deer:[
       {at:[0.90,0.30], warn:45, side:1, herd:6},   // right straight, just after the top-right corner, before the speed pad. 45 = they bolt as you come out of the corner
+    ],
+    // Scenery: the things beside the road on the drawing. They are solid, so keep them off the road!
+    //   building: `w` and `d` are how wide and deep it is, `h` is how tall
+    //   rocks:    a pile of `count` rocks scattered within `spread` units of `at`. `size` is how big the biggest can be
+    //   dumpster: `turn` spins it (0 = long side left-to-right on the drawing, 90 = top-to-bottom)
+    scenery:[
+      {type:'building', at:[0.25,0.36], w:12, d:16, h:24},          // the two buildings beside the left straight, just past the start line
+      {type:'building', at:[0.25,0.45], w:12, d:13, h:15},
+      {type:'rocks',    at:[0.34,0.23], count:7, spread:10, size:3.5},   // top-left: the big pile on the inside of the sweep
+      {type:'rocks',    at:[0.16,0.12], count:3, spread:5,  size:3},     // top-left: a few on the outside of the sweep
+      {type:'rocks',    at:[0.80,0.19], count:7, spread:9,  size:3.5},   // right side: inside the top-right corner, before the deer
+      {type:'dumpster', at:[0.73,0.885], turn:0},                    // bottom: beside the short run at the bottom of the page
     ]
   };
   // Size of the drawing page in world units (portrait page, 3:4).
@@ -186,6 +216,9 @@
     WINDOW_B:0x19e6ff,       // a quarter are cyan,
     WINDOW_C:0xff2bd6,       // and a quarter are magenta. Most windows stay dark
     STARS:0xffffff,          // the stars
+    ROCK:0x4a53a0,           // the rocks: dusty blue-purple, lighter than the buildings so they show up in the dark
+    DUMPSTER:0x1f9d6e,       // the dumpster: green
+    DUMPSTER_TRIM:0xffd84d,  // the glowing stripe round the top of the dumpster
     GRID:0xff2bd6,           // the thin grid lines on the ground
     GRID_POWER:0.3,          // how strong the grid lines are (0 = no grid, 1 = full colour)
   };
@@ -224,6 +257,33 @@
   const SCREEN={
     SHARP:1.5,            // how crisp the picture is on a very sharp screen (1 = normal, 2 = extra crisp but slower)
     MAX_PIXELS:2000000,   // the most dots the game will draw. Make this smaller if the game gets choppy in full screen
+  };
+
+  // ===================== SOUND =====================
+  // The sounds are the files in the `sounds` folder. Press N to switch the sound on or off.
+  const SOUND={
+    ON:true,        // false = the game starts silent
+    VOLUME:0.6,     // how loud everything is (0 = silent, 1 = loud)
+    ENGINE:0.5,     // how loud the engines are next to everything else
+    SKID:0.7,       // how loud the skidding is when a car is off the road
+    BEEPS:0.5,      // how loud the 3-2-1-GO beeps are
+    ROAR:0.5,       // how loud the engine roar is when the countdown starts
+    GEARS:4,        // how many gears there are on the way up to top speed
+    SLOW:0.52,      // how fast the engine sound plays when the car is standing still (1 = just as recorded, lower = deeper)
+    CLIMB:0.4,      // how much faster (and higher) it plays by the top of each gear
+    // Which file each sound comes from. The engine and the skid play round and round for as long as they're needed,
+    // so they only use one steady stretch of their file: `from` and `to` are where that stretch starts and ends, in seconds.
+    // `loud` turns a quiet recording up (or a loud one down). Take a line out and the game makes that sound itself instead.
+    FILES:{
+      engine:{file:'sounds/engine.mp3', from:6,    to:9,    loud:1},     // each car's engine. It plays faster and higher as the car speeds up
+      skid:  {file:'sounds/skid.mp3',   from:8.45, to:9.05, loud:1.2},   // tyres skidding, when a car is off the road
+      roar:  {file:'sounds/roar.mp3',   loud:1},                         // one big rev as the countdown starts
+      beep:  {file:'sounds/beep.mp3',   loud:4},                         // the beep on 3, 2 and 1
+      go:    {file:'sounds/go.mp3',     loud:1.5},                       // the long beep on GO
+    },
+    // Only used when a sound has no file: the engine note the game makes itself
+    LOW:55,         // its lowest note, when the car is standing still (in hertz: bigger = higher)
+    REV:60,         // how far the note climbs before the engine changes gear
   };
 
   // ===================== LOOP-DE-LOOP =====================
@@ -748,7 +808,10 @@
     for(const s of samples){ x0=Math.min(x0,s.p.x); x1=Math.max(x1,s.p.x); z0=Math.min(z0,s.p.z); z1=Math.max(z1,s.p.z); }
     const deerSpots=(TRACK.deer||[]).map(d=>({x:(d.at[0]-0.5)*PAGE_W,z:(d.at[1]-0.5)*PAGE_H,r:TRACK.width/2+12+Math.ceil((d.herd??1)/2)*DEER.GAP}));   // where deer wait and cross
     const out=CITY.BACK+CITY.DEEP;
-    for(let tries=0;built.length<CITY.COUNT&&tries<5000;tries++){
+    // the buildings from the drawing go in first (see `scenery` in the track), then the ring of city buildings
+    for(const s of TRACK.scenery||[]) if(s.type==='building') built.push({x:(s.at[0]-0.5)*PAGE_W,z:(s.at[1]-0.5)*PAGE_H,w:s.w,d:s.d,h:s.h});
+    const drawn=built.length;
+    for(let tries=0;built.length<CITY.COUNT+drawn&&tries<5000;tries++){
       const w=12+roll()*14, d=12+roll()*14, h=CITY.LOW+roll()*roll()*(CITY.TALL-CITY.LOW);   // (two rolls multiplied = mostly small numbers, so tall is rare)
       const x=x0-out+roll()*(x1-x0+2*out), z=z0-out+roll()*(z1-z0+2*out);
       if(x>x0-CITY.BACK-w/2&&x<x1+CITY.BACK+w/2&&z>z0-CITY.BACK-d/2&&z<z1+CITY.BACK+d/2) continue;   // too close: only around the outside
@@ -784,6 +847,60 @@
     // (frustumCulled=false: always draw the group. Otherwise the game only checks whether the one un-stretched box is on screen)
     blocks.forEach((g,c)=>{ g.count=used[c]; g.frustumCulled=false; scene.add(g); });
     lights.forEach((g,c)=>{ g.count=lit[c]; g.frustumCulled=false; scene.add(g); });
+  }
+  // ===================== ROCKS AND THE DUMPSTER =====================
+  // Painted, not lit, like the buildings: every flat face gets its own shade so the shape shows up in the dark.
+  const rockMat=new THREE.MeshBasicMaterial({color:THEME.ROCK,vertexColors:true});
+  const binMat=new THREE.MeshBasicMaterial({color:THEME.DUMPSTER,vertexColors:true}), binTrim=new THREE.MeshBasicMaterial({color:THEME.DUMPSTER_TRIM});
+  const binDark=new THREE.MeshBasicMaterial({color:0x0b0f2a,vertexColors:true});
+  { const roll=dice(CITY.SEED+2), spots=[], tints=[], v=new THREE.Vector3(), a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3();
+    // One rock: a 20-sided ball, squashed, with every corner pushed in or out a bit so no two look alike
+    const ball=new THREE.IcosahedronGeometry(1,0).getAttribute('position');
+    function rock(x,z,r){
+      const wide=0.8+roll()*0.5, deep=0.8+roll()*0.5, high=0.55+roll()*0.4, spin=roll()*TAU, lumps=roll()*10, start=spots.length;
+      for(let k=0;k<ball.count;k++){
+        v.fromBufferAttribute(ball,k);
+        v.multiplyScalar(1+0.28*Math.sin(v.x*5.1+v.y*7.3+v.z*3.7+lumps));   // (the same corner always gets the same push, so the faces still meet)
+        v.set(v.x*r*wide,v.y*r*high,v.z*r*deep).applyAxisAngle(UP,spin);
+        spots.push(x+v.x,v.y+r*high*0.3,z+v.z);                               // sunk into the ground a little
+      }
+      for(let k=start;k<spots.length;k+=9){   // shade each triangle by which way it faces: tops are lightest
+        a.fromArray(spots,k); b.fromArray(spots,k+3); c.fromArray(spots,k+6);
+        const n=b.sub(a).cross(c.sub(a)).normalize(), shade=Math.max(0.35,0.7+0.5*n.y+0.18*n.x);
+        for(let j=0;j<9;j++) tints.push(shade);
+      }
+      buildings.push({x,z,w:r*(wide+deep)*0.75,d:r*(wide+deep)*0.75,h:r*high*1.2,prop:'rock'});   // solid, like a small building
+    }
+    // A unit box with a shade per face (right, left, top, bottom, front, back), like the buildings
+    const crate=new THREE.BoxGeometry(1,1,1); crate.translate(0,0.5,0);
+    { const shade=[1,0.75,1.25,0.5,0.9,0.65], tint=new Float32Array(24*3); for(let k=0;k<24;k++) tint.fill(shade[Math.floor(k/4)],k*3,k*3+3); crate.setAttribute('color',new THREE.BufferAttribute(tint,3)); }
+    function dumpster(x,z,turn){
+      const g=new THREE.Group(), part=(mat,w,h,d,px,py,pz)=>{ const m=new THREE.Mesh(crate,mat); m.scale.set(w,h,d); m.position.set(px,py,pz); g.add(m); return m; };
+      part(binMat,5,2.3,2.8,0,0.5,0);                                         // the bin
+      part(binTrim,5.15,0.22,2.95,0,2.55,0);                                  // glowing stripe round the top
+      part(binDark,5.3,0.3,3.1,0,2.77,0).rotation.x=0.06;                     // the lid, not quite shut
+      for(const sx of [-1,1]) part(binDark,0.35,0.5,1.6,sx*2.6,1.5,0);        // the pockets the truck's forks go in
+      for(const sx of [-1,1]) for(const sz of [-1,1]) part(binDark,0.5,0.5,0.4,sx*2,0,sz*1.1);   // four little wheels
+      const t=turn*Math.PI/180; g.position.set(x,0,z); g.rotation.y=t; scene.add(g);
+      buildings.push({x,z,w:Math.abs(5.3*Math.cos(t))+Math.abs(3.1*Math.sin(t)),d:Math.abs(5.3*Math.sin(t))+Math.abs(3.1*Math.cos(t)),h:3.1,prop:'dumpster'});
+    }
+    for(const s of TRACK.scenery||[]){
+      const cx=(s.at[0]-0.5)*PAGE_W, cz=(s.at[1]-0.5)*PAGE_H;
+      if(s.type==='dumpster') dumpster(cx,cz,s.turn||0);
+      if(s.type==='rocks'){
+        const pile=[];
+        for(let tries=0;pile.length<s.count&&tries<300;tries++){
+          const r=1.3+roll()*((s.size||3)-1.3), round=roll()*TAU, far=Math.sqrt(roll())*s.spread, x=cx+Math.cos(round)*far, z=cz+Math.sin(round)*far;
+          if(pile.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r+r)*0.9)) continue;   // not on top of another rock
+          pile.push({x,z,r}); rock(x,z,r);
+        }
+      }
+    }
+    if(spots.length){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(spots),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tints),3));
+      scene.add(new THREE.Mesh(g,rockMat));
+    }
   }
   // Stars: dots on a huge dome. The dome moves with whichever camera is being drawn, so the stars always look far
   // away. They sit low in the sky, because the cameras look down at the cars and only see the sky near the horizon.
@@ -1105,7 +1222,9 @@
     keys[e.code]=true;
     if(e.code.startsWith('Arrow')) e.preventDefault();
     if(e.code==='KeyF'&&!e.repeat) toggleFull();
-    if(e.code==='KeyM'&&!e.repeat){ overhead=!overhead; for(const id of ['divider','pane1','pane2']) document.getElementById(id).hidden=overhead; }
+    if(e.code==='KeyN'&&!e.repeat) toggleSound();
+    if(e.code==='Enter'&&!e.repeat&&!overlay.hidden&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')) document.getElementById('start').click();
+    if(e.code==='KeyM'&&!e.repeat) overhead=!overhead;
   });
   addEventListener('keyup',e=>{keys[e.code]=false;});
   // Full screen (press F, or the button): the game takes over the whole screen. Esc or F again goes back.
@@ -1129,6 +1248,7 @@
       c.vx=0; c.vz=0; c.speed=0; c.spin=0; c.lap=0; c.cp=CPS-1; c.warn=''; c.time=0; c.done=false; c.finishTime=0;
       c.zone=null; c.effect=null; c.effectTime=0; c.kick=0; c.vy=0; c.air=false; c.deerMsg=0;
       c.loop=null; c.loopOut=null; c.loopSkip=null; c.loopMsg=0; c.tumble=false; c.cam.up.set(0,1,0);
+      c.off=false; c.best=0; c.lapStart=0; c.bestFlash=0;
       c.mesh.rotation.y=-c.a+Math.PI/2; c.mesh.rotation.x=0; c.mesh.rotation.z=0;
       updateCam(c,true);
     }
@@ -1154,13 +1274,14 @@
       const p=c.mesh.position, k=c.keys;
       // On a loop-de-loop the loop does the driving. (For lap counting the car is at the loop's own bit of road the
       // whole way round: over the top it is really moving backwards, and that mustn't count as going the wrong way.)
-      if(c.loop){ const at={i:c.loop.L.i,d:0}; rideLoop(c,dt); finishStep(c,at,true,dt); continue; }
+      if(c.loop){ const at={i:c.loop.L.i,d:0}; c.off=false; rideLoop(c,dt); finishStep(c,at,true,dt); continue; }
       // (Riding a ramp or the half-pipe wall counts as road, even though it's beside the flat part.)
       const near=locate(p.x,p.z), gnd=groundAt(p,near), mid=samples[near.i], right=(p.x-mid.p.x)*mid.n.x+(p.z-mid.p.z)*mid.n.z;   // right = how far right of the middle of the road
       const road=!!gnd||(right>=-roadSide[-1][near.i]-0.5&&right<=roadSide[1][near.i]+0.5&&near.d<=Math.max(roadSide[-1][near.i],roadSide[1][near.i],TRACK.width/2)+0.5);   // (the road can be narrower or wider on one side: see roadSide)
       // Zones: driving onto a zone starts its effect (and its kick). The effect keeps going for
       // `time` seconds after you leave the patch, which is how a speed pad boost outlasts the pad.
       // (A flying car is over the zone, not on it, so mud can't grab you mid-air.)
+      c.off=!road&&!c.air;   // off the road with its wheels on the ground: this is what makes the skidding sound
       const zone=road&&!c.air?zoneUnder(c,near):null;
       if(zone){ if(zone!==c.zone) c.kick=zone.kick; c.effect=zone; c.effectTime=zone.time; }
       else if(c.effectTime>0){ c.effectTime-=dt; if(c.effectTime<=0) c.effect=null; }
@@ -1316,15 +1437,30 @@
       }
     }
   }
+  // Best lap. Called each time a car crosses the line. (The first crossing is just the start of lap 1, so there's no lap to time yet.)
+  // c.best = this car's best lap in this race. record = the best lap anybody has driven on this computer: it is kept
+  // in the browser's own storage, so it's still there the next time the game is opened.
+  const RECORD_KEY='accelerate-best-lap-'+TRACK.name;
+  let record=0, recordBeaten=false;
+  try{ record=parseFloat(localStorage.getItem(RECORD_KEY))||0; }catch(e){}
+  function lapDone(c){
+    if(c.lap>0){
+      const lap=c.time-c.lapStart;
+      if(!c.best||lap<c.best){ c.best=lap; c.bestFlash=2.5; }
+      if(!record||lap<record){ record=lap; recordBeaten=true; try{ localStorage.setItem(RECORD_KEY,lap.toFixed(3)); }catch(e){} }
+    }
+    c.lapStart=c.time;
+  }
   // The end of every car's turn in step(): count laps, set the warning badge, move the camera.
   // onTrack = true when the car is up on something (a bank, a ramp, a loop), which counts as being on the track.
   function finishStep(c,now,onTrack,dt){
     // Lap counting: the lap is split into CPS checkpoints that must be passed in order,
     // and a checkpoint only counts if you're on the road, just beside it, or up on a bank (no cutting across the grass).
     const s=Math.floor(now.i*CPS/N), ahead=(s-c.cp+CPS)%CPS;   // how many checkpoints past the last one you earned
-    if(ahead===1&&(now.d<=TRACK.width||onTrack)){ c.cp=s; if(s===0){ c.lap++; if(c.lap>LAPS){ c.done=true; c.finishTime=c.time; c.lap=LAPS; carFinished(c); } } }
+    if(ahead===1&&(now.d<=TRACK.width||onTrack)){ c.cp=s; if(s===0){ lapDone(c); c.lap++; if(c.lap>LAPS){ c.done=true; c.finishTime=c.time; c.lap=LAPS; carFinished(c); } } }
     c.warn=ahead<=1?'':ahead<=CPS/2?'GO BACK TO THE TRACK':'WRONG WAY';
     if(c.deerMsg>0){ c.deerMsg-=dt; if(!c.warn) c.warn='OH DEER!'; }   // just bumped the deer
+    if(c.bestFlash>0) c.bestFlash-=dt;
     if(c.loopMsg>0){ c.loopMsg-=dt; if(!c.warn) c.warn='TOO SLOW! HIT THE SPEED PAD'; }   // just fell off the loop
     updateCam(c,false,dt);
   }
@@ -1410,12 +1546,21 @@
   const mapCam=new THREE.OrthographicCamera(-1,1,1,-1,1,2000);
   mapCam.position.set(0,600,0); mapCam.up.set(0,0,-1); mapCam.lookAt(0,0,0);
 
+  // Title screen camera: before the first race it flies slowly round the track, up high, looking ahead and down
+  const titleCam=new THREE.PerspectiveCamera(55,1,0.5,500);
+  function flyTitleCam(t){
+    const at=(t*14/spacing)%N, i=Math.floor(at), f=at-i, spot=(k,into)=>into.copy(samples[k%N].p).lerp(samples[(k+1)%N].p,f);
+    spot(i,titleCam.position); titleCam.position.y=34;
+    titleCam.lookAt(spot(i+22,new THREE.Vector3()));
+  }
+  let solo=null;   // true while one picture fills the whole screen (the title flight or the map), false in split screen
   function resize(){
     const w=cv.clientWidth, h=cv.clientHeight;
     // A bigger window means more dots to draw. Past SCREEN.MAX_PIXELS the picture gets a little softer so the game stays smooth.
     const pr=Math.min(devicePixelRatio,SCREEN.SHARP,Math.sqrt(SCREEN.MAX_PIXELS/Math.max(1,w*h)));
     if(cv.width!==Math.floor(w*pr)||cv.height!==Math.floor(h*pr)){ renderer.setPixelRatio(pr); renderer.setSize(w,h,false); }
     for(const c of cars){ c.cam.aspect=(w/2)/h; c.cam.updateProjectionMatrix(); }
+    titleCam.aspect=w/h; titleCam.updateProjectionMatrix();
     const aspect=w/h, halfH=Math.max(PAGE_H/2+20,(PAGE_W/2+20)/aspect), halfW=halfH*aspect;
     mapCam.left=-halfW; mapCam.right=halfW; mapCam.top=halfH; mapCam.bottom=-halfH; mapCam.updateProjectionMatrix();
     return [w,h];
@@ -1426,6 +1571,7 @@
     scene.background.set(THEME.SKY); fog.color.set(THEME.FOG);
     grass.material.color.set(THEME.GROUND); grass.material.emissive.set(THEME.GRID).multiplyScalar(THEME.GRID_POWER);
     cityMat[0].color.set(THEME.BUILDING_A); cityMat[1].color.set(THEME.BUILDING_B);
+    rockMat.color.set(THEME.ROCK); binMat.color.set(THEME.DUMPSTER); binTrim.color.set(THEME.DUMPSTER_TRIM);
     windowMat[0].color.set(THEME.WINDOW_A); windowMat[1].color.set(THEME.WINDOW_B); windowMat[2].color.set(THEME.WINDOW_C);
     for(const s of starMat) s.color.set(THEME.STARS);
     for(const m of roadMats) m.color.set(THEME.ROAD);
@@ -1444,7 +1590,14 @@
   function render(){
     const [w,h]=resize();
     applyTheme();
-    if(overhead){
+    const title=state==='idle'&&!overhead, one=title||overhead;
+    if(one!==solo){ solo=one; for(const id of ['divider','pane1','pane2']) document.getElementById(id).hidden=one; }
+    if(title){
+      flyTitleCam(performance.now()/1000);
+      renderer.setScissorTest(false); renderer.setViewport(0,0,w,h);
+      stars.visible=true; stars.position.copy(titleCam.position);
+      renderer.render(scene,titleCam);
+    } else if(overhead){
       scene.fog=null; // fog would hide everything from this high up
       stars.visible=false;   // (and the map looks down, away from the stars)
       renderer.setScissorTest(false); renderer.setViewport(0,0,w,h); renderer.render(scene,mapCam);
@@ -1463,13 +1616,17 @@
       document.getElementById('lap'+(i+1)).textContent=c.done?'FINISHED':`LAP ${Math.max(1,c.lap)} / ${LAPS}`;
       document.getElementById('warn'+(i+1)).textContent=c.done?'':c.warn;
       document.getElementById('time'+(i+1)).textContent=(c.done?c.finishTime:c.time).toFixed(2)+'s';
+      const best=document.getElementById('best'+(i+1));
+      best.textContent=c.best?`BEST LAP ${c.best.toFixed(2)}s`:''; best.classList.toggle('new',c.bestFlash>0);
     });
+    updateSound();
   }
   function loop(t){
     const dt=Math.min(0.05,(t-last)/1000); last=t;
     if(state==='countdown'){
       countdown-=dt;
       const n=Math.ceil(countdown);
+      if(n!==beeped){ beeped=n; beep(n>0?'beep':'go'); }   // a beep on 3, 2 and 1, then the long one for GO
       if(n>0) cars.forEach(c=>setBig(c,String(n),''));
       else { state='racing'; goTimer=0.8; cars.forEach(c=>setBig(c,'GO!','go')); }
     } else if(state==='racing'){
@@ -1478,30 +1635,151 @@
     }
     render(); requestAnimationFrame(loop);
   }
+  // ===================== SOUND =====================
+  // Each car has its own engine and its own skid. Player 1 comes mostly out of the left speaker and player 2 out
+  // of the right, like the screens. The sounds come from the files in SOUND.FILES. If a file is missing (or its line
+  // was taken out), the game makes that sound itself: two buzzing notes through a muffler for the engine, hiss for the skid.
+  // Browsers only let a page make sound after a click or a key press, so this starts with the first race.
+  let audio=null, beeped=0;
+  // The files are fetched as soon as the game opens, so they're ready by the first race
+  const soundBytes={};
+  for(const [name,f] of Object.entries(SOUND.FILES||{})) if(f&&f.file) soundBytes[name]=fetch(f.file).then(r=>{ if(!r.ok) throw new Error(f.file); return r.arrayBuffer(); }).catch(()=>null);
+  // A stretch of a recording that can play round and round. Two things make the join impossible to hear: the start is
+  // blended with what came right after the end, and the whole stretch is evened out so it's the same loudness all the way through.
+  function loopOf(ctx,clip,from,to){
+    const sr=clip.sampleRate, a=Math.floor((from||0)*sr), fade=Math.floor(0.06*sr);
+    const n=Math.min(Math.floor(((to||clip.duration)-(from||0))*sr),clip.length-a-fade);
+    if(n<fade*2) return clip;
+    const out=ctx.createBuffer(clip.numberOfChannels,n,sr), win=Math.floor(0.03*sr);
+    for(let ch=0;ch<clip.numberOfChannels;ch++){
+      const src=clip.getChannelData(ch), dst=out.getChannelData(ch);
+      for(let k=0;k<n;k++) dst[k]=src[a+k];
+      for(let k=0;k<fade;k++){ const mix=k/fade; dst[k]=src[a+k]*mix+src[a+n+k]*(1-mix); }
+      // even out the loudness: measure it in little windows (going round the join), then turn each bit up or down to match the average
+      let all=0; for(let k=0;k<n;k++) all+=dst[k]*dst[k];
+      const want=Math.sqrt(all/n)||1, level=new Float32Array(Math.ceil(n/win));
+      for(let w=0;w<level.length;w++){ let sum=0, cnt=0; for(let k=w*win;k<Math.min(n,(w+1)*win);k++){ sum+=dst[k]*dst[k]; cnt++; } level[w]=Math.sqrt(sum/cnt)||want; }
+      for(let k=0;k<n;k++){
+        const at=k/win-0.5, w0=Math.floor(at), f=at-w0, l0=level[(w0+level.length)%level.length], l1=level[(w0+1)%level.length];
+        dst[k]*=Math.min(3,want/(l0*(1-f)+l1*f));
+      }
+    }
+    return out;
+  }
+  function startAudio(){
+    if(audio){ if(audio.ctx.state==='suspended'&&!document.hidden) audio.ctx.resume(); return; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const ctx=new AC(), master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
+    const hiss=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), dots=hiss.getChannelData(0);   // one second of random hiss, played round and round
+    for(let k=0;k<dots.length;k++) dots[k]=Math.random()*2-1;
+    const voices=cars.map((c,i)=>{
+      let out=master;
+      if(ctx.createStereoPanner){ out=ctx.createStereoPanner(); out.pan.value=i?0.6:-0.6; out.connect(master); }
+      const muffler=ctx.createBiquadFilter(); muffler.type='lowpass'; muffler.frequency.value=300;
+      const engine=ctx.createGain(); engine.gain.value=0; muffler.connect(engine); engine.connect(out);
+      const note=ctx.createOscillator(); note.type='sawtooth'; note.connect(muffler); note.start();
+      const deep=ctx.createOscillator(), half=ctx.createGain(); deep.type='square'; half.gain.value=0.5; deep.connect(half); half.connect(muffler); deep.start();
+      const src=ctx.createBufferSource(); src.buffer=hiss; src.loop=true;
+      const grit=ctx.createBiquadFilter(); grit.type='bandpass'; grit.frequency.value=700; grit.Q.value=0.7;
+      const skid=ctx.createGain(); skid.gain.value=0; src.connect(grit); grit.connect(skid); skid.connect(out); src.start();
+      return {note,deep,muffler,engine,grit,skid,out,rev:null,slide:null};
+    });
+    audio={ctx,master,voices,clips:{}};
+    // Turn each file into sound the game can play. When the engine or skid file is ready, every car gets its own copy playing round and round
+    const turn=(name,bytes)=>bytes?new Promise(done=>ctx.decodeAudioData(bytes.slice(0),done,()=>done(null))).then(clip=>{
+      if(!clip) return;
+      const f=SOUND.FILES[name];
+      if(name==='engine'||name==='skid'){
+        const round=loopOf(ctx,clip,f.from,f.to);
+        for(const v of voices){
+          const src=ctx.createBufferSource(), gain=ctx.createGain(); src.buffer=round; src.loop=true; gain.gain.value=0;
+          src.connect(gain); gain.connect(v.out); src.start(0,Math.random()*round.duration);   // (each car starts at a different spot, so they don't sound like one)
+          v[name==='engine'?'rev':'slide']={src,gain};
+        }
+      }
+      audio.clips[name]=clip;
+    }):null;
+    audio.ready=Promise.all(Object.entries(soundBytes).map(([name,bytes])=>bytes.then(b=>turn(name,b))));
+  }
+  // Play a whole file once
+  function playClip(name,loud){
+    const clip=audio&&audio.clips[name]; if(!clip||!SOUND.ON) return false;
+    const src=audio.ctx.createBufferSource(), gain=audio.ctx.createGain(); src.buffer=clip; gain.gain.value=loud*(SOUND.FILES[name].loud||1);
+    src.connect(gain); gain.connect(audio.master); src.start(); return true;
+  }
+  // Every frame: set each engine's note from the car's speed, and the skid from whether it's off the road
+  function updateSound(){
+    if(!audio) return;
+    const t=audio.ctx.currentTime, live=state==='countdown'||state==='racing';
+    audio.master.gain.setTargetAtTime(SOUND.ON?SOUND.VOLUME:0,t,0.05);
+    cars.forEach((c,i)=>{
+      const v=audio.voices[i], on=live&&!c.done, fast=Math.abs(c.speed), rev=fast/DRIVE.TOP_SPEED;   // rev: 0 = stopped, 1 = top speed (more after a speed pad)
+      const gas=on&&state==='racing'&&keys[c.keys.up]?1:0;
+      // Gears: the note climbs, drops back when the engine changes up, and climbs again, a bit higher each gear
+      const gear=Math.min(SOUND.GEARS-1,Math.floor(rev*SOUND.GEARS)), climb=Math.min(1,rev*SOUND.GEARS-gear), tone=gear*0.3+climb;   // tone: 0 = standing still, and it goes up as the engine works harder. (It stops rising at top speed, so a speed pad doesn't make it squeal)
+      const slide=on&&c.off?Math.min(1,fast/25):0;   // how hard it's skidding: 0 = not at all
+      if(v.rev){   // the engine file: played faster (so higher) the harder the engine is working, and louder with your foot down
+        v.rev.src.playbackRate.setTargetAtTime(SOUND.SLOW+tone*SOUND.CLIMB+i*0.03,t,0.07);   // (+0.03 for player 2, so the two engines don't sound like one)
+        v.rev.gain.gain.setTargetAtTime(on?SOUND.ENGINE*SOUND.FILES.engine.loud*(0.45+0.3*Math.min(1.6,rev)+0.35*gas):0,t,0.08);
+      }
+      if(v.slide){   // the skid file
+        v.slide.src.playbackRate.setTargetAtTime(0.9+fast/250,t,0.1);
+        v.slide.gain.gain.setTargetAtTime(SOUND.SKID*SOUND.FILES.skid.loud*slide,t,0.06);
+      }
+      // the sounds the game makes itself, for whichever of those two has no file
+      const hz=SOUND.LOW+tone*SOUND.REV+i*3;
+      v.note.frequency.setTargetAtTime(hz,t,0.07); v.deep.frequency.setTargetAtTime(hz/2,t,0.07);
+      v.muffler.frequency.setTargetAtTime(280+rev*700+gas*350,t,0.1);   // foot down = a brighter, harsher sound
+      v.engine.gain.setTargetAtTime(on&&!v.rev?SOUND.ENGINE*(0.16+0.1*Math.min(1.6,rev)+0.1*gas):0,t,0.08);
+      v.skid.gain.setTargetAtTime(v.slide?0:SOUND.SKID*0.5*slide,t,0.06);
+      v.grit.frequency.setTargetAtTime(500+fast*14,t,0.1);
+    });
+  }
+  // The countdown: 'beep' on 3, 2 and 1, 'go' on GO. From the file if there is one, or else a beep the game makes itself
+  function beep(which){
+    if(!audio||!SOUND.ON||playClip(which,SOUND.BEEPS)) return;
+    const hz=which==='go'?880:440, len=which==='go'?0.5:0.14;
+    const t=audio.ctx.currentTime, o=audio.ctx.createOscillator(), g=audio.ctx.createGain();
+    o.type='square'; o.frequency.value=hz; g.gain.setValueAtTime(SOUND.BEEPS*0.25,t); g.gain.exponentialRampToValueAtTime(0.001,t+len);
+    o.connect(g); g.connect(audio.master); o.start(t); o.stop(t+len+0.02);
+  }
+  function showSound(){ document.getElementById('sound').textContent='Sound: '+(SOUND.ON?'on':'off'); }
+  function toggleSound(){ SOUND.ON=!SOUND.ON; if(SOUND.ON&&state!=='idle') startAudio(); showSound(); }
+  document.getElementById('sound').addEventListener('click',e=>{ toggleSound(); e.currentTarget.blur(); });
+  // Another tab on top? The game stops drawing, so stop the engines droning too
+  document.addEventListener('visibilitychange',()=>{ if(audio){ if(document.hidden) audio.ctx.suspend(); else audio.ctx.resume(); } });
+
   const overlay=document.getElementById('overlay');
   const carName=c=>c.car.name[0]+c.car.name.slice(1).toLowerCase();   // 'ORANGE' -> 'Orange'
   function endRace(){
     state='finished';
     const [first,second]=finished;
     document.getElementById('otitle').textContent=`${carName(first)} wins!`;
-    document.getElementById('omsg').textContent=`${carName(first)} finished ${lapWord} in ${first.finishTime.toFixed(2)}s. ${carName(second)} took ${second.finishTime.toFixed(2)}s.`;
+    const quick=[...cars].filter(c=>c.best).sort((a,b)=>a.best-b.best)[0];   // whoever drove the fastest single lap
+    document.getElementById('omsg').textContent=`${carName(first)} finished ${lapWord} in ${first.finishTime.toFixed(2)}s. ${carName(second)} took ${second.finishTime.toFixed(2)}s.`+(quick?` Fastest lap: ${carName(quick)}, ${quick.best.toFixed(2)}s.`:'');
+    showRecord();
     document.getElementById('start').textContent='Race again';
     document.querySelector('.wrap').classList.add('finished');
     overlay.hidden=false;
   }
+  function showRecord(){ document.getElementById('record').textContent=record?(recordBeaten?'NEW RECORD! ':'')+`Best lap on this computer: ${record.toFixed(2)}s`:''; }
   const lapWord=`${LAPS} lap${LAPS===1?'':'s'}`;
+  showRecord(); showSound();
+  cars.forEach((c,i)=>{ document.querySelector(`.who.p${i+1} b`).textContent=c.car.name; });
   document.getElementById('omsg').textContent=`First to finish ${lapWord} wins. Stay on the road: grass is slow.`;
   document.getElementById('start').addEventListener('click',()=>{
     reset(); finished=[]; cars.forEach(c=>setBig(c,'',''));
     document.querySelector('.wrap').classList.remove('finished');
-    overlay.hidden=true; state='countdown'; countdown=3;
+    overlay.hidden=true; state='countdown'; countdown=3; beeped=0; recordBeaten=false;
+    startAudio(); document.getElementById('start').blur();
+    if(audio) audio.ready.then(()=>{ if(state==='countdown'&&countdown>2) playClip('roar',SOUND.ROAR); });   // the engines roar as the countdown starts
   });
   reset();
   requestAnimationFrame(t=>{last=t;loop(t);});
 
   // Handy for poking at the game from the browser console
   // e.g. ACCEL.DRIVE.GRIP=0.7 in the console changes the feel instantly, no reload
-  window.ACCEL={TRACK,DRIVE,THEME,SCREEN,ZONE_TYPES,JUMP,HALFPIPE,LOOP,loops:loopList,loopSpot,fences,DEER,CITY,CARS,PLAYERS,roadSide,buildings,deer:herds,zoneAt,rampAt,wallAt,groundAt,groundY,samples,cars,keys,nearest,locate,lapLength,get state(){return state;}};
+  window.ACCEL={TRACK,DRIVE,THEME,SCREEN,SOUND,get audio(){return audio;},get record(){return record;},ZONE_TYPES,JUMP,HALFPIPE,LOOP,loops:loopList,loopSpot,fences,DEER,CITY,CARS,PLAYERS,roadSide,buildings,deer:herds,zoneAt,rampAt,wallAt,groundAt,groundY,samples,cars,keys,nearest,locate,lapLength,get state(){return state;}};
 })();
 </script>
 </body>
